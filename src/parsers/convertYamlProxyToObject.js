@@ -256,11 +256,23 @@ export function convertYamlProxyToObject(p) {
             };
         }
         case 'anytls': {
+            const reality = p['reality-opts'];
+            const supportX25519Mlkem768 = parseBool(reality?.['support-x25519mlkem768']);
             const tls = {
                 enabled: true,
                 server_name: p.sni,
                 insecure: !!p['skip-cert-verify'],
-                alpn: toArray(p.alpn)
+                alpn: toArray(p.alpn),
+                ...(reality?.['public-key']
+                    ? {
+                        reality: {
+                            enabled: true,
+                            public_key: reality['public-key'],
+                            short_id: reality['short-id'] || '',
+                            ...(supportX25519Mlkem768 !== undefined ? { support_x25519mlkem768: supportX25519Mlkem768 } : {})
+                        }
+                    }
+                    : {})
             };
             if (p['client-fingerprint']) {
                 tls.utls = {
@@ -281,6 +293,50 @@ export function convertYamlProxyToObject(p) {
                 tls
             };
         }
+        case 'snell': {
+            const obfsOpts = p['obfs-opts'];
+            return {
+                tag: name,
+                type: 'snell',
+                server: p.server,
+                server_port: parseInt(p.port),
+                psk: p.psk,
+                version: parseInt(p.version) || 4,
+                ...(obfsOpts?.mode
+                    ? { obfs_opts: { mode: obfsOpts.mode, ...(obfsOpts.host ? { host: obfsOpts.host } : {}) } }
+                    : {}),
+                udp: typeof p.udp !== 'undefined' ? !!p.udp : undefined
+            };
+        }
+        case 'socks5':
+        case 'socks':
+            return {
+                tag: name,
+                type: 'socks',
+                server: p.server,
+                server_port: parseInt(p.port),
+                ...(p.username ? { username: p.username } : {}),
+                ...(p.password ? { password: p.password } : {}),
+                udp: typeof p.udp !== 'undefined' ? !!p.udp : undefined
+            };
+        case 'http':
+            return {
+                tag: name,
+                type: 'http',
+                server: p.server,
+                server_port: parseInt(p.port),
+                ...(p.username ? { username: p.username } : {}),
+                ...(p.password ? { password: p.password } : {}),
+                ...(p.tls
+                    ? {
+                        tls: {
+                            enabled: true,
+                            server_name: p.sni,
+                            insecure: !!p['skip-cert-verify']
+                        }
+                    }
+                    : {})
+            };
         default:
             return null;
     }

@@ -185,6 +185,20 @@ export function convertSurgeProxyToObject(line) {
                 } : undefined
             };
 
+        case 'snell':
+            return {
+                tag,
+                type: 'snell',
+                server,
+                server_port: port,
+                psk: params.psk,
+                version: parseInt(params.version) || 4,
+                ...(params.obfs
+                    ? { obfs_opts: { mode: params.obfs, ...(params['obfs-host'] ? { host: params['obfs-host'] } : {}) } }
+                    : {}),
+                udp: parseBool(params['udp-relay']) || undefined
+            };
+
         case 'http':
         case 'https':
             // Skip HTTP/HTTPS proxy types

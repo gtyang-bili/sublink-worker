@@ -108,6 +108,9 @@ export class SingboxConfigBuilder extends BaseConfigBuilder {
         // AnyTLS arrived in sing-box 1.12; 1.11 rejects the unknown outbound
         // type and with it the whole config.
         if (proxy.type === 'anytls' && this.singboxVersion === '1.11') return null;
+        // sing-box has no Snell outbound; emitting it would make sing-box
+        // reject the whole config over one unknown type.
+        if (proxy.type === 'snell') return null;
 
         // Create a shallow copy to avoid mutating the original
         const sanitized = { ...proxy };

@@ -9,6 +9,8 @@ import { UpdateChecker } from '../components/UpdateChecker.jsx';
 import { SingboxConfigBuilder } from '../builders/SingboxConfigBuilder.js';
 import { ClashConfigBuilder } from '../builders/ClashConfigBuilder.js';
 import { SurgeConfigBuilder } from '../builders/SurgeConfigBuilder.js';
+import { BaseConfigBuilder } from '../builders/BaseConfigBuilder.js';
+import { buildSubscriptionLinks } from '../builders/helpers/proxyToLink.js';
 import { createTranslator, resolveLanguage } from '../i18n/index.js';
 import { encodeBase64, tryDecodeSubscriptionLines } from '../utils.js';
 import { APP_NAME, APP_SUBTITLE } from '../constants.js';
@@ -310,6 +312,49 @@ export function createApp(bindings = {}) {
         return c.text(encodeBase64(finalString), 200, responseHeaders);
     });
 
+    // Generic (base64) subscription output: the reverse direction of the
+    // other endpoints, for clients that only import share-link lists.
+    app.get('/sub', async (c) => {
+        try {
+            const config = c.req.query('config');
+            if (!config) {
+                return c.text('Missing config parameter', 400);
+            }
+
+            const ua = c.req.query('ua') || getRequestHeader(c.req, 'User-Agent') || DEFAULT_USER_AGENT;
+            const plain = ['1', 'true'].includes(c.req.query('plain'));
+
+            // Reuse the builder input pipeline (subscription fetch, YAML /
+            // sing-box / Surge / base64 detection) without building a config.
+            const parser = new BaseConfigBuilder(config, {}, c.get('lang'), ua);
+            const proxies = await parser.parseCustomItems();
+            const { links, skipped } = buildSubscriptionLinks(proxies);
+
+            if (skipped.length > 0) {
+                runtime.logger.warn('Skipped proxies without a share-link form:', skipped);
+            }
+
+            const headers = { 'Content-Type': 'text/plain; charset=utf-8' };
+            const userinfo = parser.getSubscriptionUserinfo();
+            if (userinfo) {
+                headers['subscription-userinfo'] = userinfo;
+            }
+            if (skipped.length > 0) {
+                headers['x-skipped-proxies'] = encodeURIComponent(
+                    skipped.map(item => `${item.tag} (${item.type})`).join(', ')
+                );
+            }
+
+            if (plain) {
+                const comments = skipped.map(item => `# skipped: ${item.tag} (${item.type})`);
+                return c.text([...comments, ...links].join('\n') + '\n', 200, headers);
+            }
+            return c.text(encodeBase64(links.join('\n')), 200, headers);
+        } catch (error) {
+            return handleError(c, error, runtime.logger);
+        }
+    });
+
     // POST keeps long subscription URLs out of the request line, which
     // Cloudflare rejects with 414 past its URI limit; GET stays for API callers.
     const shortenHandler = (readParams) => async (c) => {
@@ -355,6 +400,7 @@ export function createApp(bindings = {}) {
     app.get('/b/:code', redirectHandler('singbox'));
     app.get('/c/:code', redirectHandler('clash'));
     app.get('/x/:code', redirectHandler('xray'));
+    app.get('/u/:code', redirectHandler('sub'));
 
     app.post('/config', async (c) => {
         try {
@@ -387,13 +433,13 @@ export function createApp(bindings = {}) {
 
             const prefix = pathParts[1];
             const shortCode = pathParts[2];
-            if (!['b', 'c', 'x', 's'].includes(prefix)) return c.text(t('invalidShortUrl'), 400);
+            if (!['b', 'c', 'x', 's', 'u'].includes(prefix)) return c.text(t('invalidShortUrl'), 400);
 
             const shortLinks = requireShortLinkService(services.shortLinks);
             const originalParam = await shortLinks.resolveShortCode(shortCode);
             if (!originalParam) return c.text(t('shortUrlNotFound'), 404);
 
-            const mapping = { b: 'singbox', c: 'clash', x: 'xray', s: 'surge' };
+            const mapping = { b: 'singbox', c: 'clash', x: 'xray', s: 'surge', u: 'sub' };
             const originalUrl = `${urlObj.origin}/${mapping[prefix]}${originalParam}`;
             return c.json({ originalUrl });
         } catch (error) {

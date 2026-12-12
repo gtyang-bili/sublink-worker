@@ -307,11 +307,34 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     ...(proxy.tls?.server_name ? { sni: proxy.tls.server_name } : {}),
                     ...(proxy.tls?.insecure !== undefined ? { 'skip-cert-verify': !!proxy.tls.insecure } : {}),
                     ...(proxy.tls?.alpn ? { alpn: proxy.tls.alpn } : {}),
+                    ...(proxy.tls?.reality?.enabled ? {
+                        'reality-opts': {
+                            'public-key': proxy.tls.reality.public_key,
+                            'short-id': proxy.tls.reality.short_id,
+                            'support-x25519mlkem768': proxy.tls.reality.support_x25519mlkem768,
+                        }
+                    } : {}),
                     ...(idleSessionCheckInterval !== undefined ? { 'idle-session-check-interval': idleSessionCheckInterval } : {}),
                     ...(idleSessionTimeout !== undefined ? { 'idle-session-timeout': idleSessionTimeout } : {}),
                     ...(minIdleSession !== undefined ? { 'min-idle-session': minIdleSession } : {}),
                 };
             }
+            case 'snell':
+                return {
+                    name: proxy.tag,
+                    type: 'snell',
+                    server: proxy.server,
+                    port: proxy.server_port,
+                    psk: proxy.psk,
+                    version: proxy.version ?? 4,
+                    udp: getClashUdpValue(proxy),
+                    ...(proxy.obfs_opts?.mode ? {
+                        'obfs-opts': {
+                            mode: proxy.obfs_opts.mode,
+                            ...(proxy.obfs_opts.host ? { host: proxy.obfs_opts.host } : {})
+                        }
+                    } : {})
+                };
             default:
                 return proxy; // Return as-is if no specific conversion is defined
         }

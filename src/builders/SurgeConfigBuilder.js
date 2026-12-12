@@ -128,6 +128,18 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
                     surgeProxy += `, udp-relay-mode=${proxy.udp_relay_mode}`;
                 }
                 break;
+            case 'snell':
+                surgeProxy = `${proxy.tag} = snell, ${proxy.server}, ${proxy.server_port}, psk=${proxy.psk}, version=${proxy.version ?? 4}`;
+                if (proxy.obfs_opts?.mode) {
+                    surgeProxy += `, obfs=${proxy.obfs_opts.mode}`;
+                    if (proxy.obfs_opts.host) {
+                        surgeProxy += `, obfs-host=${proxy.obfs_opts.host}`;
+                    }
+                }
+                if (proxy.udp) {
+                    surgeProxy += ', udp-relay=true';
+                }
+                break;
             default:
                 surgeProxy = `# ${proxy.tag} - Unsupported proxy type: ${proxy.type}`;
         }

@@ -66,6 +66,19 @@ export function parseAnytls(url) {
         };
     }
 
+    // Reality-fronted AnyTLS servers reject plain-TLS clients, so pbk/sid must
+    // survive conversion the same way they do for VLESS/Trojan.
+    const publicKey = getFirstParam(params, ['pbk', 'public-key', 'public_key']);
+    if (publicKey) {
+        const supportX25519Mlkem768 = parseBool(params.get('support-x25519mlkem768'));
+        tls.reality = {
+            enabled: true,
+            public_key: publicKey,
+            short_id: getFirstParam(params, ['sid', 'short-id', 'short_id']) || '',
+            ...(supportX25519Mlkem768 !== undefined ? { support_x25519mlkem768: supportX25519Mlkem768 } : {})
+        };
+    }
+
     const udp = parseBool(getFirstParam(params, ['udp']));
     const idleSessionCheckInterval = parseOptionalNumber(
         getFirstParam(params, ['idle-session-check-interval', 'idle_session_check_interval'])
