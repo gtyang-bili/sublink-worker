@@ -35,7 +35,11 @@ export const Form = (props) => {
     customShortCode: t('customShortCode'),
     optional: t('optional'),
     customShortCodePlaceholder: t('customShortCodePlaceholder'),
-    showFullLinks: t('showFullLinks')
+    showFullLinks: t('showFullLinks'),
+    saveYaml: t('saveYaml'),
+    savingYaml: t('savingYaml'),
+    yamlContentRequired: t('yamlContentRequired'),
+    yamlSaveFailed: t('yamlSaveFailed')
   };
 
   const scriptContent = `
@@ -319,6 +323,59 @@ export const Form = (props) => {
             />
           </div>
         </div>
+
+  {/* Save YAML */ }
+  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-2">
+              <i class="fas fa-file-alt text-gray-400"></i>
+              {t('saveYamlTitle')}
+            </h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">{t('saveYamlDesc')}</p>
+            <textarea
+              x-model="yamlContent"
+              rows={5}
+              placeholder={t('saveYamlPlaceholder')}
+              class="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono text-sm"
+            ></textarea>
+            <div class="flex flex-col sm:flex-row gap-3 mt-4">
+              <input
+                type="text"
+                x-model="yamlName"
+                placeholder={t('saveYamlNamePlaceholder')}
+                class="flex-1 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              />
+              <button
+                type="button"
+                x-on:click="saveYaml()"
+                x-bind:disabled="savingYaml"
+                class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium text-sm disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                <i class="fas" x-bind:class="savingYaml ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+                <span x-text="savingYaml ? savingYamlText : saveYamlText">{t('saveYaml')}</span>
+              </button>
+            </div>
+            <div x-cloak x-show="savedYamlUrl" x-data="{ copied: false }" class="mt-4">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                {t('savedYamlLink')}
+              </label>
+              <div class="flex gap-2">
+                <input
+                  type="text"
+                  readonly
+                  x-bind:value="savedYamlUrl"
+                  class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 font-mono text-sm text-gray-600 dark:text-gray-400"
+                />
+                <button
+                  type="button"
+                  x-on:click="navigator.clipboard.writeText(savedYamlUrl); copied = true; setTimeout(() => copied = false, 2000)"
+                  class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 hover:bg-green-100 dark:hover:bg-green-900/30 hover:text-green-600 dark:hover:text-green-400"
+                  x-bind:class="{ 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400': copied }"
+                >
+                  <i class="fas" x-bind:class="copied ? 'fa-check' : 'fa-copy'"></i>
+                </button>
+              </div>
+            </div>
+          </div>
 
   {/* Action Buttons */ }
   <div class="flex flex-col sm:flex-row gap-4">
