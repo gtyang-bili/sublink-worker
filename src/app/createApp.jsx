@@ -171,6 +171,11 @@ export function createApp(bindings = {}) {
             if (userinfo) {
                 headers['subscription-userinfo'] = userinfo;
             }
+            if (['1', 'true'].includes(c.req.query('download'))) {
+                // Attachment disposition is what turns the same conversion
+                // response into a file download instead of an inline page.
+                headers['Content-Disposition'] = contentDisposition(deriveYamlFilename(config));
+            }
             return c.text(builder.formatConfig(), 200, headers);
         } catch (error) {
             return handleError(c, error, runtime.logger);
@@ -440,11 +445,7 @@ export function createApp(bindings = {}) {
 
             const headers = { 'Content-Type': 'text/yaml; charset=utf-8' };
             if (['1', 'true'].includes(c.req.query('download'))) {
-                const filename = `${record.name || record.id}.yaml`;
-                // filename* keeps non-ASCII names intact for browsers that
-                // would otherwise mangle the plain filename parameter.
-                headers['Content-Disposition'] =
-                    `attachment; filename="${filename.replace(/[^\x20-\x7E]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+                headers['Content-Disposition'] = contentDisposition(`${record.name || record.id}.yaml`);
             }
             return c.text(record.content, 200, headers);
         } catch (error) {
@@ -530,6 +531,25 @@ function parseJsonArray(raw) {
 
 function parseBooleanFlag(value) {
     return value === 'true' || value === true;
+}
+
+function contentDisposition(filename) {
+    // filename* keeps non-ASCII names intact for browsers that would
+    // otherwise mangle the plain filename parameter.
+    return `attachment; filename="${filename.replace(/[^\x20-\x7E"]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+}
+
+function deriveYamlFilename(config) {
+    // A subscription URL's host makes a recognizable file name; raw node
+    // links have no meaningful name, so they fall back to a fixed one.
+    try {
+        const url = new URL(config);
+        if (!['http:', 'https:'].includes(url.protocol)) return 'sublink.yaml';
+        const host = url.hostname.replace(/^www\./, '');
+        const label = host.split('.')[0].replace(/[^a-zA-Z0-9_-]/g, '');
+        if (label) return `${label}.yaml`;
+    } catch {}
+    return 'sublink.yaml';
 }
 
 function parseSemverLike(value) {

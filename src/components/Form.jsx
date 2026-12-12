@@ -438,6 +438,18 @@ class="px-6 py-3.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 bo
               >
                 <i class="fas" x-bind:class={`copied === '${field.key}' ? 'fa-check' : 'fa-copy'`}></i>
               </button>
+              {field.key === 'clash' && (
+                <button
+                  type="button"
+                  title={t('downloadYaml')}
+                  x-on:click="downloadYaml()"
+                  x-bind:disabled="!generatedLinks?.clash"
+                  class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 hover:bg-green-100 dark:hover:bg-green-900/30 hover:text-green-600 dark:hover:text-green-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <i class="fas fa-download"></i>
+                  <span class="hidden sm:inline">{t('downloadYaml')}</span>
+                </button>
+              )}
             </div>
           </div>
         ))}

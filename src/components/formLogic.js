@@ -247,6 +247,19 @@ export const formLogicFn = (t) => {
                 }).catch(() => {});
             },
 
+            downloadYaml() {
+                // Use the full generated link, not the short one: the short
+                // link redirect would drop the download flag.
+                const url = this.generatedLinks?.clash;
+                if (!url) return;
+                const link = document.createElement('a');
+                link.href = url + (url.includes('?') ? '&' : '?') + 'download=1';
+                link.download = 'sublink.yaml';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            },
+
             resetConfigValidation() {
                 this.configValidationState = '';
                 this.configValidationMessage = '';
