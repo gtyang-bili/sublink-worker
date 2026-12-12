@@ -13,11 +13,14 @@ export const CLASH_CONFIG = {
 	'geo-auto-update': true,
 	'geodata-loader': 'standard',
 	'geo-update-interval': 24,
+	// Loyalsoldier rebuilds geoip/geosite daily (06:00 Beijing time); with
+	// geo-auto-update + a 24h interval mihomo refreshes them in the
+	// background, so routing and DNS policy data never goes stale.
 	'geox-url': {
-		'geoip': "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat",
-		'geosite': "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat",
-		'mmdb': "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/country.mmdb",
-		'asn': "https://github.com/xishang0128/geoip/releases/download/latest/GeoLite2-ASN.mmdb"
+		'geoip': "https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat",
+		'geosite': "https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat",
+		'mmdb': "https://testingcf.jsdelivr.net/gh/Loyalsoldier/geoip@release/Country.mmdb",
+		'asn': "https://testingcf.jsdelivr.net/gh/Loyalsoldier/geoip@release/GeoLite2-ASN.mmdb"
 	},
 	'rule-providers': {
 		// 将由代码自动生成

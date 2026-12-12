@@ -98,12 +98,6 @@ export const formLogicFn = (t) => {
             configSaveFailedText: '',
             configValidationState: '',
             configValidationMessage: '',
-            yamlContent: '',
-            yamlName: '',
-            savingYaml: false,
-            savedYamlUrl: '',
-            saveYamlText: '',
-            savingYamlText: '',
             customUA: '',
             loading: false,
             generatedLinks: null,
@@ -131,8 +125,6 @@ export const formLogicFn = (t) => {
                     this.savingConfigText = window.APP_TRANSLATIONS.savingConfig;
                     this.configContentRequiredText = window.APP_TRANSLATIONS.configContentRequired;
                     this.configSaveFailedText = window.APP_TRANSLATIONS.configSaveFailed;
-                    this.saveYamlText = window.APP_TRANSLATIONS.saveYaml;
-                    this.savingYamlText = window.APP_TRANSLATIONS.savingYaml;
                 }
 
                 // Load saved data
@@ -315,42 +307,6 @@ export const formLogicFn = (t) => {
                     alert(`${errorPrefix}: ${error?.message || 'Unknown error'}`);
                 } finally {
                     this.savingConfig = false;
-                }
-            },
-
-            async saveYaml() {
-                const content = (this.yamlContent || '').trim();
-                if (!content) {
-                    alert(window.APP_TRANSLATIONS.yamlContentRequired);
-                    return;
-                }
-
-                this.savingYaml = true;
-                try {
-                    const response = await fetch('/yaml', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            content: this.yamlContent,
-                            name: (this.yamlName || '').trim() || undefined
-                        })
-                    });
-                    if (!response.ok) {
-                        throw new Error((await response.text()) || response.statusText || 'Request failed');
-                    }
-                    const { url } = await response.json();
-                    if (!url) {
-                        throw new Error('Missing YAML URL');
-                    }
-                    this.savedYamlUrl = url;
-                } catch (error) {
-                    console.error('Failed to save YAML:', error);
-                    const errorPrefix = window.APP_TRANSLATIONS.yamlSaveFailed || 'Failed to save YAML';
-                    alert(`${errorPrefix}: ${error?.message || 'Unknown error'}`);
-                } finally {
-                    this.savingYaml = false;
                 }
             },
 

@@ -116,6 +116,9 @@ export function generateRuleSets(selectedRules = [], customRules = []) {
 		type: 'remote',
 		format: 'binary',
 		url: `${SITE_RULE_SET_BASE_URL}${rule}.srs`,
+		// Daily refresh keeps routing data current without user action;
+		// sing-box only auto-updates remote rule-sets when this is set.
+		update_interval: '24h',
 	}));
 
 	const ip_rule_sets = Array.from(ipRuleSets).map(rule => ({
@@ -123,6 +126,7 @@ export function generateRuleSets(selectedRules = [], customRules = []) {
 		type: 'remote',
 		format: 'binary',
 		url: `${IP_RULE_SET_BASE_URL}${rule}.srs`,
+		update_interval: '24h',
 	}));
 
 	return { site_rule_sets, ip_rule_sets };

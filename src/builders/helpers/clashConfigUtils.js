@@ -52,6 +52,26 @@ export function emitClashRules(rules = [], translator) {
             });
         });
 
+    // Core GEOSITE/GEOIP rules backed by the Loyalsoldier dat files (see
+    // geox-url in clashConfig.js), which mihomo auto-updates daily. They sit
+    // after every RULE-SET so existing provider matching wins first; these
+    // only catch what the .mrs sets miss, using the fresher dat data. Only
+    // emitted for categories the user actually selected, which is exactly
+    // the set of outbounds present in `rules`.
+    const selectedOutbounds = new Set(rules.map(rule => rule.outbound));
+    const geoCoreRules = [
+        ['Ad Block', ['GEOSITE,category-ads-all']],
+        ['Private', ['GEOSITE,private', 'GEOIP,private']],
+        ['Location:CN', ['GEOSITE,cn', 'GEOIP,CN']],
+    ];
+    geoCoreRules.forEach(([outbound, geoRules]) => {
+        if (!selectedOutbounds.has(outbound)) return;
+        geoRules.forEach(geoRule => {
+            const noResolve = geoRule.startsWith('GEOIP,') ? ',no-resolve' : '';
+            results.push(`${geoRule},${translator('outboundNames.' + outbound)}${noResolve}`);
+        });
+    });
+
     return results;
 }
 

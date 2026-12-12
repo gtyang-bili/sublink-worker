@@ -16,7 +16,6 @@ import { encodeBase64, tryDecodeSubscriptionLines } from '../utils.js';
 import { APP_NAME, APP_SUBTITLE } from '../constants.js';
 import { ShortLinkService } from '../services/shortLinkService.js';
 import { ConfigStorageService } from '../services/configStorageService.js';
-import { YamlStorageService } from '../services/yamlStorageService.js';
 import { ServiceError, MissingDependencyError } from '../services/errors.js';
 import { normalizeRuntime } from '../runtime/runtimeConfig.js';
 import { PREDEFINED_RULE_SETS, SING_BOX_CONFIG, SING_BOX_CONFIG_V1_11, generateSubconverterConfig } from '../config/index.js';
@@ -27,8 +26,7 @@ export function createApp(bindings = {}) {
     const runtime = normalizeRuntime(bindings);
     const services = {
         shortLinks: runtime.kv ? new ShortLinkService(runtime.kv, { shortLinkTtlSeconds: runtime.config.shortLinkTtlSeconds }) : null,
-        configStorage: runtime.kv ? new ConfigStorageService(runtime.kv, { configTtlSeconds: runtime.config.configTtlSeconds }) : null,
-        yamlStorage: runtime.kv ? new YamlStorageService(runtime.kv) : null
+        configStorage: runtime.kv ? new ConfigStorageService(runtime.kv, { configTtlSeconds: runtime.config.configTtlSeconds }) : null
     };
 
     const app = new Hono();
@@ -423,36 +421,6 @@ export function createApp(bindings = {}) {
         }
     });
 
-    // Saved YAML documents: the link doubles as a Clash subscription and as
-    // a converter input source, so it serves the original text untouched.
-    app.post('/yaml', async (c) => {
-        try {
-            const { content, name } = (await c.req.json().catch(() => null)) ?? {};
-            const storage = requireYamlStorage(services.yamlStorage);
-            const id = await storage.saveYaml(content, name);
-            const url = `${new URL(c.req.url).origin}/yaml/${id}`;
-            return c.json({ id, url });
-        } catch (error) {
-            return handleError(c, error, runtime.logger);
-        }
-    });
-
-    app.get('/yaml/:id', async (c) => {
-        try {
-            const storage = requireYamlStorage(services.yamlStorage);
-            const record = await storage.getYaml(c.req.param('id'));
-            if (!record) return c.text('YAML not found', 404);
-
-            const headers = { 'Content-Type': 'text/yaml; charset=utf-8' };
-            if (['1', 'true'].includes(c.req.query('download'))) {
-                headers['Content-Disposition'] = contentDisposition(`${record.name || record.id}.yaml`);
-            }
-            return c.text(record.content, 200, headers);
-        } catch (error) {
-            return handleError(c, error, runtime.logger);
-        }
-    });
-
     app.get('/resolve', async (c) => {
         try {
             const shortUrl = c.req.query('url');
@@ -666,13 +634,6 @@ function requireShortLinkService(service) {
 function requireConfigStorage(service) {
     if (!service) {
         throw new MissingDependencyError('Config storage functionality is unavailable');
-    }
-    return service;
-}
-
-function requireYamlStorage(service) {
-    if (!service) {
-        throw new MissingDependencyError('YAML storage functionality is unavailable');
     }
     return service;
 }
