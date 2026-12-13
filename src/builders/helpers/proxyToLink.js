@@ -46,7 +46,8 @@ function realityParams(tls) {
         security: 'reality',
         pbk: tls.reality.public_key,
         sid: tls.reality.short_id,
-        ...(tls.reality.support_x25519mlkem768 === true
+        // Default on so regenerated links keep MLKEM support; explicit false wins.
+        ...(tls.reality.support_x25519mlkem768 !== false
             ? { 'support-x25519mlkem768': 'true' }
             : {})
     };

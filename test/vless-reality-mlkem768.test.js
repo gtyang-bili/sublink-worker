@@ -43,7 +43,7 @@ describe('VLESS Reality ML-KEM option', () => {
             'reality-opts': {
                 'public-key': 'TEST_PUBLIC_KEY',
                 'short-id': 'c94',
-                ...(expected !== undefined ? { [OPTION]: expected } : {})
+                [OPTION]: expected ?? true,
             },
             tfo: false,
             'skip-cert-verify': false,
@@ -117,7 +117,7 @@ describe('VLESS Reality ML-KEM option', () => {
             expect(config.proxies[0]['reality-opts']).toEqual({
                 'public-key': 'TEST_PUBLIC_KEY',
                 'short-id': 'c94',
-                ...(expected !== undefined ? { [OPTION]: expected } : {})
+                [OPTION]: expected ?? true,
             });
         }
     );
