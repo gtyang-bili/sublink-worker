@@ -280,12 +280,17 @@ export const CustomRules = (props) => {
             }
             throw new Error('unsupported JSON');
           }
+          if (trimmed.includes('function ') || trimmed.includes('const ') || trimmed.includes('=>')) {
+            throw new Error('JS override script not supported, upload JSON/YAML rules');
+          }
           // Clash YAML / plain text rule lines: TYPE,value,outbound
           const byOutbound = {};
           for (const line of trimmed.split(String.fromCharCode(10))) {
             let m = line.trim(); if (m.startsWith('- ')) m = m.slice(2).trim();
             const parts = m.split(',').map((x) => x.trim());
             if (parts.length < 3) continue;
+            if (!/^[A-Za-z0-9 _\u4e00-\u9fff-]+$/.test(parts[2]) || parts[2].length > 30) continue;
+            if (/[\s{}();=]/.test(parts[1])) continue;
             const [type, value, outbound] = parts;
             const rule = byOutbound[outbound] || (byOutbound[outbound] = { name: outbound, domain_suffix: '', domain_keyword: '', src_ip_cidr: '', ip_cidr: '', protocol: '', site: '', ip: '', outbound });
             const join = (key) => { rule[key] = [rule[key], value].filter(Boolean).join(','); };
