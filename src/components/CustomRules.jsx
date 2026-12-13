@@ -201,6 +201,11 @@ export const CustomRules = (props) => {
             <i class="fas fa-plus"></i>
             {t('addCustomRule')}
           </button>
+          <label class="px-4 py-2 bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 rounded-lg hover:bg-green-100 dark:hover:bg-green-900/40 transition-colors duration-200 font-medium flex items-center gap-2 cursor-pointer">
+            <i class="fas fa-upload"></i>
+            {t('uploadRuleFile')}
+            <input type="file" accept=".json,.yaml,.yml,.txt" class="hidden" x-on:change="uploadRuleFile($event)" />
+          </label>
           <button type="button" x-on:click="clearAll()" x-show="rules.length > 0" class="px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors duration-200 font-medium flex items-center gap-2" >
     <i class="fas fa-trash"></i>
 { t('clearAll') }
@@ -247,6 +252,53 @@ export const CustomRules = (props) => {
 
         <script dangerouslySetInnerHTML={{
             __html: `
+        function parseRuleFile(text) {
+          const trimmed = text.trim();
+          // JSON: custom rules array, or sing-box config with route.rules
+          if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+            const data = JSON.parse(trimmed);
+            if (Array.isArray(data)) return data;
+            const routeRules = data && data.route && Array.isArray(data.route.rules) ? data.route.rules : null;
+            if (routeRules) {
+              const byOutbound = {};
+              for (const r of routeRules) {
+                if (!r.outbound || r.action) continue;
+                const rule = byOutbound[r.outbound] || (byOutbound[r.outbound] = { name: r.outbound, domain_suffix: '', domain_keyword: '', src_ip_cidr: '', ip_cidr: '', protocol: '', site: '', ip: '', outbound: r.outbound });
+                const join = (key, val) => { if (val) rule[key] = [rule[key], ...(Array.isArray(val) ? val : [val])].filter(Boolean).join(','); };
+                join('domain_suffix', r.domain_suffix);
+                join('domain_keyword', r.domain_keyword);
+                join('ip_cidr', r.ip_cidr);
+                join('src_ip_cidr', r.source_ip_cidr);
+                if (r.rule_set) {
+                  for (const rs of (Array.isArray(r.rule_set) ? r.rule_set : [r.rule_set])) {
+                    if (rs.startsWith('geosite-')) join('site', rs.slice(8));
+                    else if (rs.startsWith('geoip-')) join('ip', rs.slice(6));
+                  }
+                }
+              }
+              return Object.values(byOutbound);
+            }
+            throw new Error('unsupported JSON');
+          }
+          // Clash YAML / plain text rule lines: TYPE,value,outbound
+          const byOutbound = {};
+          for (const line of trimmed.split(/\r?\n/)) {
+            const m = line.trim().replace(/^-\s*/, '').replace(/^["']|["']$/g, '');
+            const parts = m.split(',').map((x) => x.trim());
+            if (parts.length < 3) continue;
+            const [type, value, outbound] = parts;
+            const rule = byOutbound[outbound] || (byOutbound[outbound] = { name: outbound, domain_suffix: '', domain_keyword: '', src_ip_cidr: '', ip_cidr: '', protocol: '', site: '', ip: '', outbound });
+            const join = (key) => { rule[key] = [rule[key], value].filter(Boolean).join(','); };
+            if (type === 'DOMAIN-SUFFIX' || type === 'DOMAIN') join('domain_suffix');
+            else if (type === 'DOMAIN-KEYWORD') join('domain_keyword');
+            else if (type === 'IP-CIDR' || type === 'IP-CIDR6') join('ip_cidr');
+            else if (type === 'SRC-IP-CIDR') join('src_ip_cidr');
+            else if (type === 'GEOSITE') join('site');
+            else if (type === 'GEOIP') join('ip');
+          }
+          return Object.values(byOutbound);
+        }
+
         function customRulesData() {
           return {
             mode: 'form',
@@ -323,6 +375,26 @@ export const CustomRules = (props) => {
               }, 200);
             },
             
+            async uploadRuleFile(event) {
+              const file = event.target.files && event.target.files[0];
+              event.target.value = '';
+              if (!file) return;
+              try {
+                const text = await file.text();
+                const parsed = parseRuleFile(text);
+                if (!parsed.length) throw new Error('no rules found');
+                this.rules = parsed;
+                this.jsonContent = JSON.stringify(parsed, null, 2);
+                this.mode = 'json';
+                this.jsonError = null;
+                this.jsonValid = true;
+                setTimeout(() => this.jsonValid = false, 3000);
+              } catch (e) {
+                this.mode = 'json';
+                this.jsonError = e.message;
+              }
+            },
+
             validateJson() {
               try {
                 const parsed = JSON.parse(this.jsonContent);
