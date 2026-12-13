@@ -460,6 +460,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
     addCustomRuleGroups(proxyList) {
         if (Array.isArray(this.customRules)) {
             this.customRules.forEach(rule => {
+                if (['DIRECT', 'REJECT', 'direct', 'block'].includes(rule.name)) return;
                 const name = this.t(`outboundNames.${rule.name}`);
                 if (!this.hasProxyGroup(name)) {
                     const proxies = buildCustomRuleMembers({

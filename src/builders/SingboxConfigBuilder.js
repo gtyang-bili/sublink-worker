@@ -308,6 +308,7 @@ export class SingboxConfigBuilder extends BaseConfigBuilder {
     addCustomRuleGroups(proxyList) {
         if (Array.isArray(this.customRules)) {
             this.customRules.forEach(rule => {
+                if (['DIRECT', 'REJECT', 'direct', 'block'].includes(rule.name)) return;
                 const includeAutoSelect = this.includeAutoSelect && this.hasAutoSelectCandidates(proxyList);
                 const selectorMembers = buildCustomRuleMembers({
                     proxyList,

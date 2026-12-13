@@ -308,6 +308,7 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
     addCustomRuleGroups(proxyList) {
         if (Array.isArray(this.customRules)) {
             this.customRules.forEach(rule => {
+                if (['DIRECT', 'REJECT', 'direct', 'block'].includes(rule.name)) return;
                 if (this.hasProxyGroup(rule.name)) return;
                 const options = buildCustomRuleMembers({
                     proxyList,
