@@ -282,8 +282,8 @@ export const CustomRules = (props) => {
           }
           // Clash YAML / plain text rule lines: TYPE,value,outbound
           const byOutbound = {};
-          for (const line of trimmed.split(/\r?\n/)) {
-            const m = line.trim().replace(/^-\s*/, '').replace(/^["']|["']$/g, '');
+          for (const line of trimmed.split(String.fromCharCode(10))) {
+            let m = line.trim(); if (m.startsWith('- ')) m = m.slice(2).trim();
             const parts = m.split(',').map((x) => x.trim());
             if (parts.length < 3) continue;
             const [type, value, outbound] = parts;
