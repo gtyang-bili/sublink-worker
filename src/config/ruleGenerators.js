@@ -65,6 +65,8 @@ export function generateRules(selectedRules = [], customRules = []) {
 
 	customRules.reverse();
 	customRules.forEach((rule) => {
+		// Built-in outbounds must not become proxy groups (loop with Node Select)
+		if (['DIRECT', 'REJECT', 'direct', 'block'].includes(rule.name)) return;
 		rules.unshift({
 			site_rules: sanitizeRuleIds(rule.site),
 			ip_rules: sanitizeRuleIds(rule.ip),

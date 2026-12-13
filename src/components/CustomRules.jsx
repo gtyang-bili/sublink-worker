@@ -262,7 +262,7 @@ export const CustomRules = (props) => {
             if (routeRules) {
               const byOutbound = {};
               for (const r of routeRules) {
-                if (!r.outbound || r.action) continue;
+                if (!r.outbound || r.action || ['DIRECT','REJECT','direct','block'].includes(r.outbound)) continue;
                 const rule = byOutbound[r.outbound] || (byOutbound[r.outbound] = { name: r.outbound, domain_suffix: '', domain_keyword: '', src_ip_cidr: '', ip_cidr: '', protocol: '', site: '', ip: '', outbound: r.outbound });
                 const join = (key, val) => { if (val) rule[key] = [rule[key], ...(Array.isArray(val) ? val : [val])].filter(Boolean).join(','); };
                 join('domain_suffix', r.domain_suffix);
