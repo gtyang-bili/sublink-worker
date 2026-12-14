@@ -65,8 +65,10 @@ export function generateRules(selectedRules = [], customRules = []) {
 		}
 	});
 
-	customRules.reverse();
-	customRules.forEach((rule) => {
+	// Copy before reversing: formatConfig() may run twice for one request
+	// (build() then the route handler), and mutating the caller's array
+	// would flip custom-rule order on the second pass.
+	[...customRules].reverse().forEach((rule) => {
 		// Built-in outbounds must not become proxy groups (loop with Node Select)
 		if (['DIRECT', 'REJECT', 'direct', 'block'].includes(rule.name)) return;
 		rules.unshift({
