@@ -317,10 +317,13 @@ export class SingboxConfigBuilder extends BaseConfigBuilder {
                     includeAutoSelect,
                     includeReject: false
                 });
-                if (this.hasOutboundTag(rule.name)) return;
+                // Route rules resolve through outboundNames, so the group tag must too;
+                // otherwise names like Google point at a group that was never created.
+                const tag = this.t(`outboundNames.${rule.name}`);
+                if (this.hasOutboundTag(tag)) return;
                 this.config.outbounds.push({
                     type: "selector",
-                    tag: rule.name,
+                    tag,
                     outbounds: selectorMembers
                 });
             });

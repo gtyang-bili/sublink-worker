@@ -309,7 +309,9 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
         if (Array.isArray(this.customRules)) {
             this.customRules.forEach(rule => {
                 if (['DIRECT', 'REJECT', 'direct', 'block'].includes(rule.name)) return;
-                if (this.hasProxyGroup(rule.name)) return;
+                // Rules resolve through outboundNames, so the group name must too.
+                const name = this.t(`outboundNames.${rule.name}`);
+                if (this.hasProxyGroup(name)) return;
                 const options = buildCustomRuleMembers({
                     proxyList,
                     translator: this.t,
@@ -317,7 +319,7 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
                     includeAutoSelect: this.includeAutoSelect
                 });
                 this.config['proxy-groups'].push(
-                    this.createProxyGroup(rule.name, 'select', options)
+                    this.createProxyGroup(name, 'select', options)
                 );
             });
         }
