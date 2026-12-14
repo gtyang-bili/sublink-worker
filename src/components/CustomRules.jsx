@@ -262,8 +262,13 @@ export const CustomRules = (props) => {
             if (routeRules) {
               const byOutbound = {};
               for (const r of routeRules) {
-                if (!r.outbound || r.action || ['DIRECT','REJECT','direct','block'].includes(r.outbound)) continue;
-                const rule = byOutbound[r.outbound] || (byOutbound[r.outbound] = { name: r.outbound, domain_suffix: '', domain_keyword: '', src_ip_cidr: '', ip_cidr: '', protocol: '', site: '', ip: '', outbound: r.outbound });
+                if (!r.outbound || r.action) continue;
+                // Keep built-in outbounds (direct/block): the trailing
+                // geosite-cn -> direct rule is what keeps domestic traffic
+                // off the proxy. Normalize to DIRECT/REJECT; the backend
+                // emits the rule without creating a same-named proxy group.
+                const outboundName = { DIRECT: 'DIRECT', direct: 'DIRECT', REJECT: 'REJECT', block: 'REJECT' }[r.outbound] || r.outbound;
+                const rule = byOutbound[outboundName] || (byOutbound[outboundName] = { name: outboundName, domain_suffix: '', domain_keyword: '', src_ip_cidr: '', ip_cidr: '', protocol: '', site: '', ip: '', outbound: outboundName });
                 const join = (key, val) => { if (val) rule[key] = [rule[key], ...(Array.isArray(val) ? val : [val])].filter(Boolean).join(','); };
                 join('domain_suffix', r.domain_suffix);
                 join('domain_keyword', r.domain_keyword);

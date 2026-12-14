@@ -163,6 +163,8 @@ export function generateSubconverterConfig({ selectedRules = [], customRules = [
 		const groupName = t(`outboundNames.${rule.outbound}`);
 		if (processedGroups.has(groupName)) return;
 		processedGroups.add(groupName);
+		// DIRECT/REJECT are subconverter built-ins; a same-named group would loop.
+		if (rule.outbound === 'DIRECT' || rule.outbound === 'REJECT') return;
 
 		if (REJECT_RULES.has(rule.outbound)) {
 			lines.push(`custom_proxy_group=${groupName}\`select\`[]REJECT\`[]DIRECT`);

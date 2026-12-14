@@ -69,8 +69,12 @@ export function generateRules(selectedRules = [], customRules = []) {
 	// (build() then the route handler), and mutating the caller's array
 	// would flip custom-rule order on the second pass.
 	[...customRules].reverse().forEach((rule) => {
-		// Built-in outbounds must not become proxy groups (loop with Node Select)
-		if (['DIRECT', 'REJECT', 'direct', 'block'].includes(rule.name)) return;
+		// Built-in outbounds must not become proxy groups (loop with Node Select),
+		// but the rule itself must survive: an uploaded sing-box config ends with
+		// geosite-cn/geoip-cn -> direct, and dropping it sends domestic traffic
+		// (e.g. WeChat) to the Fall Back proxy group. Normalize to the built-in
+		// name every builder already knows; group creation skips these names.
+		const outbound = { DIRECT: 'DIRECT', direct: 'DIRECT', REJECT: 'REJECT', block: 'REJECT' }[rule.name] || rule.name;
 		rules.unshift({
 			site_rules: sanitizeRuleIds(rule.site),
 			ip_rules: sanitizeRuleIds(rule.ip),
@@ -79,7 +83,7 @@ export function generateRules(selectedRules = [], customRules = []) {
 			ip_cidr: toStringArray(rule.ip_cidr),
 			src_ip_cidr: toStringArray(rule.src_ip_cidr),
 			protocol: toStringArray(rule.protocol),
-			outbound: rule.name
+			outbound
 		});
 	});
 
