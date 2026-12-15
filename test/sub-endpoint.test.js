@@ -121,6 +121,17 @@ describe('proxyToLink format details', () => {
         expect(link).toContain('host=cdn.example.com');
     });
 
+    it('states security=none explicitly for no-TLS ws vless', async () => {
+        const proxy = await ProxyParser.parse(
+            'vless://11111111-2222-3333-4444-555555555555@47.106.90.6:8446?encryption=none&security=none&type=ws&path=%2Fws#IX-WS'
+        );
+        const link = proxyToLink(proxy);
+        expect(link).toContain('security=none');
+        expect(link).toContain('type=ws');
+        expect(link).toContain('path=%2Fws');
+        expect(link).not.toContain('host=');
+    });
+
     it('emits vmess with a name fragment', async () => {
         const vmessJson = encodeBase64(JSON.stringify({
             v: '2', ps: 'VMess Test', add: 'example.com', port: '443',

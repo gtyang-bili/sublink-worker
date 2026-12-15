@@ -129,7 +129,9 @@ const LINK_BUILDERS = {
         ...transportParams(proxy),
         encryption: proxy.encryption || 'none',
         flow: proxy.flow,
-        ...(realityParams(proxy.tls) ?? (proxy.tls?.enabled ? { security: 'tls' } : {})),
+        // State plain transport explicitly: strict parsers drop bare
+        // no-TLS WS nodes when security is absent instead of defaulting.
+        ...(realityParams(proxy.tls) ?? { security: proxy.tls?.enabled ? 'tls' : 'none' }),
         sni: proxy.tls?.server_name,
         fp: proxy.tls?.utls?.fingerprint,
         alpn: alpnParam(proxy),
